@@ -1,0 +1,62 @@
+name: Hemora CI and release package
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-package:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, pdo_sqlite
+          coverage: none
+
+      - name: Validate Composer files
+        working-directory: hemora-app
+        run: composer validate --strict
+
+      - name: Install test dependencies
+        working-directory: hemora-app
+        run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Configure test application
+        working-directory: hemora-app
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - name: Run tests
+        working-directory: hemora-app
+        run: php artisan test --compact
+
+      - name: Build production dependencies
+        working-directory: hemora-app
+        run: composer install --no-dev --optimize-autoloader --no-progress --no-interaction
+
+      - name: Package clean release
+        run: |
+          rm -f hemora-app/.env hemora-app/.phpunit.result.cache
+          zip -qr Hemora-Blood-Donation-MVP.zip product.md design.md .github hemora-app \
+            -x 'hemora-app/storage/framework/sessions/*' \
+               'hemora-app/storage/framework/views/*' \
+               'hemora-app/storage/logs/*'
+
+      - name: Upload release package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hemora-Blood-Donation-MVP
+          path: Hemora-Blood-Donation-MVP.zip
+          if-no-files-found: error
+          retention-days: 14
