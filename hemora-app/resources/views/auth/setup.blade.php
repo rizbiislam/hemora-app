@@ -10,8 +10,8 @@
             <label>One-time setup key<input type="password" name="setup_key" autocomplete="off" required></label>
             <label>Administrator name<input name="name" maxlength="120" required></label>
             <label>Email address<input type="email" name="email" autocomplete="email" required></label>
-            <label>Password<input type="password" name="password" minlength="15" maxlength="72" autocomplete="new-password" required><small>Use at least 15 characters; passwords are limited to 72 bytes.</small></label>
-            <label>Confirm password<input type="password" name="password_confirmation" minlength="15" maxlength="72" autocomplete="new-password" required></label>
+            <label>Password<input type="password" name="password" minlength="8" maxlength="15" autocomplete="new-password" required><small>Use 8 to 15 characters.</small></label>
+            <label>Confirm password<input type="password" name="password_confirmation" minlength="8" maxlength="15" autocomplete="new-password" required></label>
             <button class="button button-primary button-wide" type="submit">Create administrator</button>
         </form>
     </section>

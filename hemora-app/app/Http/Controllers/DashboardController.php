@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditEvent;
 use App\Models\BloodRequest;
 use App\Models\DonationRecord;
+use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -31,7 +32,7 @@ class DashboardController extends Controller
         $countableDonors = $this->countableDonors();
         $availability = [];
 
-        foreach (config('hemora.blood_groups') as $group) {
+        foreach (config('roktodesk.blood_groups') as $group) {
             $availability[$group] = (clone $countableDonors)->where('blood_group', $group)->count();
         }
 
@@ -66,7 +67,7 @@ class DashboardController extends Controller
     public function donors(Request $request): View
     {
         $validated = $request->validate([
-            'blood_group' => ['nullable', Rule::in(config('hemora.blood_groups'))],
+            'blood_group' => ['nullable', Rule::in(config('roktodesk.blood_groups'))],
             'city' => ['nullable', 'string', 'max:100'],
         ]);
 
@@ -92,7 +93,7 @@ class DashboardController extends Controller
     public function createRequest(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'blood_group' => ['required', Rule::in(config('hemora.blood_groups'))],
+            'blood_group' => ['required', Rule::in(config('roktodesk.blood_groups'))],
             'units' => ['required', 'integer', 'between:1,20'],
             'urgency' => ['required', Rule::in(['routine', 'urgent', 'emergency'])],
             'city' => ['required', 'string', 'max:100'],
@@ -175,6 +176,27 @@ class DashboardController extends Controller
         return back()->with('status', 'Request approved and visible to coordinators.');
     }
 
+    public function updateRequestStatus(Request $request, BloodRequest $bloodRequest): RedirectResponse
+    {
+        $user = $request->user();
+        $validated = $request->validate([
+            'status' => ['required', Rule::in(['open', 'fulfilled', 'cancelled'])],
+        ]);
+
+        $canManage = $user->role === 'admin'
+            || ($user->role === 'coordinator' && $bloodRequest->coordinator_id === $user->id)
+            || ($user->id === $bloodRequest->requester_id && $validated['status'] === 'cancelled');
+
+        abort_unless($canManage, 403);
+
+        $bloodRequest->update(['status' => $validated['status']]);
+        $this->audit('request.status_updated', BloodRequest::class, $bloodRequest->id, [
+            'status' => $validated['status'],
+        ]);
+
+        return back()->with('status', 'Request status updated to '.str_replace('_', ' ', $validated['status']).'.');
+    }
+
     public function approveUser(User $user): RedirectResponse
     {
         abort_unless($user->account_status === 'pending', 409);
@@ -247,7 +269,8 @@ class DashboardController extends Controller
 
     private function countableDonors(): Builder
     {
-        $cutoff = now()->subDays(config('hemora.donation_interval_days'))->toDateString();
+        $days = SiteSetting::getInt('donation_interval_days', 30, 365);
+        $cutoff = now()->subDays($days)->toDateString();
 
         return User::query()
             ->where('role', 'public')

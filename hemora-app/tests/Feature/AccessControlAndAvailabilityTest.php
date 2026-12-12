@@ -23,17 +23,26 @@ class AccessControlAndAvailabilityTest extends TestCase
     {
         $this->post('/register', [
             'name' => 'New Donor',
+            'father_name' => 'Karim Donor',
+            'date_of_birth' => '1998-05-10',
             'email' => 'donor@example.test',
-            'password' => 'correct-horse-battery-1',
-            'password_confirmation' => 'correct-horse-battery-1',
+            'password' => 'Pass12345678',
+            'password_confirmation' => 'Pass12345678',
             'requested_role' => 'public',
             'blood_group' => 'O+',
+            'height_cm' => '170',
+            'weight_kg' => '68',
             'city' => 'Dhaka',
+            'phone' => '+8801700000001',
+            'emergency_contact' => 'Karim (+8801800000001)',
+            'occupation' => 'Engineer',
+            'nid_no' => '1998123456789',
             'donor_opt_in' => '1',
         ])->assertRedirect('/login');
 
         $this->assertDatabaseHas('users', [
             'email' => 'donor@example.test',
+            'father_name' => 'Karim Donor',
             'role' => 'public',
             'requested_role' => 'public',
             'account_status' => 'pending',
@@ -41,14 +50,14 @@ class AccessControlAndAvailabilityTest extends TestCase
 
         $this->post('/login', [
             'email' => 'donor@example.test',
-            'password' => 'correct-horse-battery-1',
+            'password' => 'Pass12345678',
         ])->assertSessionHasErrors('email');
 
         $this->post('/register', [
             'name' => 'Role Escalation',
             'email' => 'attacker@example.test',
-            'password' => 'correct-horse-battery-1',
-            'password_confirmation' => 'correct-horse-battery-1',
+            'password' => 'Pass12345678',
+            'password_confirmation' => 'Pass12345678',
             'requested_role' => 'admin',
             'blood_group' => 'O+',
             'city' => 'Dhaka',
@@ -74,23 +83,23 @@ class AccessControlAndAvailabilityTest extends TestCase
 
     public function test_initial_admin_setup_is_one_time_and_requires_the_configured_key(): void
     {
-        config(['hemora.setup_key' => 'a-unique-test-setup-key']);
+        config(['roktodesk.setup_key' => 'a-unique-test-setup-key']);
 
         $this->get('/setup')->assertOk();
         $this->post('/setup', [
             'setup_key' => 'wrong-key',
             'name' => 'First Admin',
             'email' => 'admin@example.test',
-            'password' => 'long-enough-admin-passphrase',
-            'password_confirmation' => 'long-enough-admin-passphrase',
+            'password' => 'AdminPass1234',
+            'password_confirmation' => 'AdminPass1234',
         ])->assertForbidden();
 
         $this->post('/setup', [
             'setup_key' => 'a-unique-test-setup-key',
             'name' => 'First Admin',
             'email' => 'admin@example.test',
-            'password' => 'long-enough-admin-passphrase',
-            'password_confirmation' => 'long-enough-admin-passphrase',
+            'password' => 'AdminPass1234',
+            'password_confirmation' => 'AdminPass1234',
         ])->assertRedirect('/dashboard');
 
         $this->assertDatabaseHas('users', [
@@ -269,5 +278,28 @@ class AccessControlAndAvailabilityTest extends TestCase
 
         $this->actingAs($viewer)->get('/donors')->assertForbidden();
         $this->actingAs($viewer)->get('/requests/'.$bloodRequest->id)->assertForbidden();
+    }
+
+    public function test_password_must_be_between_8_and_15_characters_and_locale_switches_between_bangla_and_english(): void
+    {
+        $this->post('/register', [
+            'name' => 'Too Long Pass',
+            'email' => 'longpass@example.test',
+            'password' => '1234567890123456',
+            'password_confirmation' => '1234567890123456',
+            'requested_role' => 'public',
+            'blood_group' => 'O+',
+            'city' => 'Dhaka',
+            'phone' => '+8801700000002',
+            'emergency_contact' => 'Contact (+8801800000002)',
+            'occupation' => 'Student',
+            'nid_no' => '1999123456789',
+        ])->assertSessionHasErrors('password');
+
+        $this->get('/locale/bn')->assertRedirect();
+        $this->get('/')->assertOk()->assertSee('প্রতিটি ফোঁটা রক্তে');
+
+        $this->get('/locale/en')->assertRedirect();
+        $this->get('/')->assertOk()->assertSee('Every drop of blood');
     }
 }

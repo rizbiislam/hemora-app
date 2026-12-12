@@ -30,7 +30,7 @@ class BackupController extends Controller
         ];
 
         return response()->streamDownload(function () use ($tables): void {
-            echo '{"format":"hemora-data-export-v1","exported_at":"'.now()->toIso8601String().'","tables":{';
+            echo '{"format":"roktodesk-data-export-v1","exported_at":"'.now()->toIso8601String().'","tables":{';
             $firstTable = true;
 
             foreach ($tables as $name => $queryFactory) {
@@ -55,7 +55,7 @@ class BackupController extends Controller
             }
 
             echo '}}';
-        }, 'hemora-export-'.now()->format('Ymd-His').'.json', [
+        }, 'roktodesk-export-'.now()->format('Ymd-His').'.json', [
             'Content-Type' => 'application/json; charset=utf-8',
             'Cache-Control' => 'no-store, private',
         ]);

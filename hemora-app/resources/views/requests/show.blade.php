@@ -27,7 +27,23 @@
             <dl class="detail-list"><div><dt>Needed by</dt><dd>{{ $bloodRequest->needed_by->format('M j, Y') }}</dd></div><div><dt>Units</dt><dd>{{ $bloodRequest->units }}</dd></div><div><dt>Requester</dt><dd>{{ $bloodRequest->requester->name }}</dd></div><div><dt>Status</dt><dd>{{ Str::headline($bloodRequest->status) }}</dd></div></dl>
             @if($matchedCount !== null)<div class="match-card"><span class="match-number">{{ $matchedCount }}</span><span>opted-in donors in this area have passed the app's date interval</span></div><p class="footnote">This count is a coordination aid, not a medical match or confirmation of donor availability. Do not contact donors outside authorized workflows.</p>@endif
             @if(auth()->user()->role === 'admin' && $bloodRequest->status === 'pending_review')
-                <form method="post" action="{{ route('admin.requests.approve', $bloodRequest) }}">@csrf<button class="button button-primary button-wide" type="submit">Approve request</button></form>
+                <form method="post" action="{{ route('admin.requests.approve', $bloodRequest) }}" style="margin-top:16px;">@csrf<button class="button button-primary button-wide" type="submit">Approve request</button></form>
+            @endif
+            @if(auth()->user()->role === 'admin' || (auth()->user()->role === 'coordinator' && $bloodRequest->coordinator_id === auth()->id()) || $bloodRequest->requester_id === auth()->id())
+                <form method="post" action="{{ route('requests.status', $bloodRequest) }}" class="form-stack" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line);">
+                    @csrf
+                    @method('PATCH')
+                    <label>Update request status
+                        <select name="status">
+                            @if(auth()->user()->role === 'admin' || (auth()->user()->role === 'coordinator' && $bloodRequest->coordinator_id === auth()->id()))
+                                <option value="open" @selected($bloodRequest->status === 'open')>Open</option>
+                                <option value="fulfilled" @selected($bloodRequest->status === 'fulfilled')>Fulfilled</option>
+                            @endif
+                            <option value="cancelled" @selected($bloodRequest->status === 'cancelled')>Cancelled</option>
+                        </select>
+                    </label>
+                    <button class="button button-secondary button-small button-wide" type="submit">Update status</button>
+                </form>
             @endif
         </aside>
     </div>

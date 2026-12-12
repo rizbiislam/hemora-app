@@ -1,6 +1,8 @@
-# Hemora
+# RoktoDesk
 
-Hemora is a privacy-first blood donation coordination MVP built with Laravel 13. It is designed for PHP shared hosting with MySQL/MariaDB and an Apache `public/` document root.
+RoktoDesk is a privacy-first blood donation coordination MVP built with Laravel 13. It is designed for PHP shared hosting with MySQL/MariaDB and an Apache `public/` document root.
+
+> **রক্তের বন্ধনে জীবনের সেতু — এক ফোঁটায় জাগে নতুন ভোর**
 
 ## What is in this MVP
 
@@ -16,7 +18,7 @@ Hemora is a privacy-first blood donation coordination MVP built with Laravel 13.
 - Laravel migrations in `database/migrations/`; use Laravel's versioned migration workflow for schema changes.
 - Server-rendered interface, responsive CSS, no third-party JS, remote fonts, or runtime asset build.
 
-Hemora is a coordination aid, not a medical, transfusion-compatibility, emergency-dispatch, or donor-eligibility decision system. A qualified blood bank/clinician must confirm all clinical decisions and current donor availability. Do not enter patient names or unnecessary clinical data.
+RoktoDesk is a coordination aid, not a medical, transfusion-compatibility, emergency-dispatch, or donor-eligibility decision system. A qualified blood bank/clinician must confirm all clinical decisions and current donor availability. Do not enter patient names or unnecessary clinical data.
 
 ## Requirements
 
@@ -67,7 +69,7 @@ Do not add production database credentials or `.env` to the repository or CI wor
    Preferred options are the host's PHP CLI/terminal or a one-time Cron Job that runs the PHP CLI against the private `artisan` file. Confirm the exact PHP executable and absolute path with the hosting control panel/support; cron features and command access can vary by account. Remove the one-time cron entry after it succeeds. **Do not create a public web URL that runs migrations.**
 
    If there is no CLI or usable cron, ask ProFreeHost support whether they provide a safe migration procedure. For a fresh, empty database only, an alternative is to migrate a clean local MySQL database using the same engine family/version, export its structure **including Laravel's `migrations` table** through phpMyAdmin, then import that SQL into the empty host database. Do not import a local database containing test users or real data. For later schema changes on a live database, take a full SQL backup first and get a supported CLI/cron migration path; do not overwrite production data with a local dump.
-5. In phpMyAdmin, verify that Laravel's `migrations` table and the Hemora tables (`users`, `blood_requests`, `request_messages`, `donation_records`, and `audit_events`) exist. Laravel's default cache/queue/session migrations may create additional framework tables.
+5. In phpMyAdmin, verify that Laravel's `migrations` table and the RoktoDesk tables (`users`, `blood_requests`, `request_messages`, `donation_records`, and `audit_events`) exist. Laravel's default cache/queue/session migrations may create additional framework tables.
 6. With the database ready, visit `/setup` over HTTPS and enter the one-time `INSTALL_KEY` to create the first administrator. This form is disabled after an admin exists. Immediately remove `INSTALL_KEY` from the server `.env`, then verify `/setup` no longer offers setup.
 7. Sign in as the admin, approve a test coordinator and public account, and test a request/conversation using synthetic data. Export a full SQL backup from phpMyAdmin and store it off-host before adding real donor details.
 
